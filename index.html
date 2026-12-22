@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gilla Labs Maps</title>
+<meta name="description" content="Browse and upload custom maps for Gilla Labs.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: blob: data:; connect-src https://ywoxjutbdczlnwwfpdun.supabase.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#14171c;--card:#1f242c;--line:#353c47;--text:#f2f4f7;--dim:#a3adbb;--green:#2f9e4f;--green2:#38b85d;--blue:#34508a;--red:#a33a3a;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Rubik,system-ui,sans-serif}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+button{border:2px solid transparent;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:500;background:#303846;cursor:pointer}
+button:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #8fb4ff;outline-offset:2px}
+.go{background:#26803f}.blue{background:var(--blue)}.bad{background:var(--red)}
+header{border-bottom:2px solid var(--line)}
+.bar{max-width:1120px;margin:auto;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar h1{font-size:28px;margin-right:auto}
+main{max-width:1120px;margin:auto;padding:24px 16px 96px}
+.tools{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+input,textarea{width:100%;background:#0f1216;border:2px solid var(--line);border-radius:8px;padding:10px 12px}
+.tools input{flex:1;min-width:200px;width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.pic{aspect-ratio:16/10;background:#0b0d10;display:grid;place-items:center;color:var(--dim)}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.in{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1;overflow-wrap:anywhere}
+.in h3{font-size:22px}.dim{color:var(--dim);font-size:14px}.in p{margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.add{border:2px dashed #56606f;background:transparent;border-radius:12px;min-height:230px;display:grid;place-content:center;gap:4px;justify-items:center;font-size:17px}
+.add b{font:700 64px/1 Rubik,sans-serif;color:var(--green2)}
+section{margin-top:44px}section h2{font-size:26px;margin-bottom:14px}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:500;background:#303846}
+.tag.ok{background:#1f5f33}.tag.wait{background:#6b5314}.tag.no{background:#6e2b2b}
+dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);padding:22px}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:26px;margin-bottom:10px}
+dialog label{display:block;margin:14px 0 4px;font-weight:500}
+ol{padding-left:22px;margin:8px 0 14px}
+#code{font:700 28px/1.2 Consolas,ui-monospace,monospace;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+.drop{border:2px dashed #56606f;border-radius:10px;padding:18px;text-align:center}
+.drop.over{border-color:var(--green2);background:#1b2b21}
+.files{list-style:none;padding:0;margin:12px 0 0;font-size:15px}
+.files li{padding:3px 0;color:var(--dim)}.files li.ok{color:#7fe09b}
+.meter{height:14px;background:#0f1216;border:2px solid var(--line);border-radius:7px;overflow:hidden;margin-top:14px}
+.meter i{display:block;height:100%;width:0;background:var(--green2)}
+.msg{min-height:24px;margin:12px 0 0}.msg.err{color:#ff9d9d}
+.end{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f2f4f7;color:#14171c;padding:12px 18px;border-radius:10px;font-weight:500;max-width:calc(100vw - 32px)}
+@media(max-width:480px){.bar h1{font-size:23px;width:100%}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>Gilla Labs Maps</h1>
+  <span id="who" class="dim"></span>
+  <button id="upTop" class="go">+ Add a map</button>
+  <button id="login" class="blue">Log in</button>
+  <button id="logout" hidden>Log out</button>
+</div></header>
+<main>
+  <section id="queueBox" hidden style="margin:0 0 44px"><h2>Waiting for your OK</h2><div id="queue" class="grid"></div></section>
+  <div class="tools"><input id="find" type="search" placeholder="Search maps or makers" aria-label="Search maps or makers"></div>
+  <div id="maps" class="grid"></div>
+  <p id="none" class="dim" hidden></p>
+  <section id="mineBox" hidden><h2>Your maps</h2><div id="mine" class="grid"></div></section>
+</main>
+
+<dialog id="loginBox" aria-labelledby="lt"><form method="dialog" id="loginForm">
+  <h2 id="lt">Log in with your game code</h2>
+  <ol><li>Open Gilla Labs and go to the Virtual Room.</li><li>On the WEBSITE LOGIN board, press GET CODE, then SHOW.</li><li>Type the code here.</li></ol>
+  <input id="code" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Login code">
+  <p class="msg" id="loginMsg" role="status"></p>
+  <div class="end"><button type="button" data-close>Cancel</button><button class="go" id="loginGo">Log in</button></div>
+</form></dialog>
+
+<dialog id="upBox" aria-labelledby="ut"><form method="dialog" id="upForm">
+  <h2 id="ut">Add a map</h2>
+  <div class="drop" id="drop">
+    <p style="margin:0 0 10px">Drop your map's folder here. It's in <b>MapExports</b> in the map project, after you press BUILD MAP.</p>
+    <button type="button" class="blue" id="pickDir">Choose folder</button> <button type="button" id="pickFiles">Choose files</button>
+    <input type="file" id="dir" webkitdirectory multiple hidden><input type="file" id="files" multiple hidden accept=".bundle,.png,.jpg,.jpeg,.json">
+  </div>
+  <ul class="files" id="have"></ul>
+  <label for="name">Name</label><input id="name" maxlength="24">
+  <label for="desc">Description</label><textarea id="desc" rows="3" maxlength="300"></textarea>
+  <div class="meter" id="meter" hidden><i></i></div>
+  <p class="msg" id="upMsg" role="status"></p>
+  <div class="end"><button type="button" data-close id="upCancel">Cancel</button><button class="go" id="upGo">Upload</button></div>
+</form></dialog>
+
+<dialog id="askBox"><form method="dialog"><h2 id="askT"></h2><p id="askP"></p><input id="askIn" maxlength="200" aria-label="Reason" hidden>
+  <div class="end"><button value="no">Cancel</button><button value="yes" class="bad" id="askYes"></button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const API='https://ywoxjutbdczlnwwfpdun.supabase.co/functions/v1/maps';
+const OLD='https://raw.githubusercontent.com/ConConC-Rah/gilla-mods/main/mods.json';
+const $=id=>document.getElementById(id);
+const KEY='gilla-session';
+let token=null; try{token=localStorage.getItem(KEY)}catch{}
+let me=null,list=[],picked={},editing=null,after=null,busy=false;
+
+function keep(t){token=t;try{t?localStorage.setItem(KEY,t):localStorage.removeItem(KEY)}catch{}}
+async function api(action,body={}){
+  let r;
+  try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'x-gilla-session':token}:{})},body:JSON.stringify({action,...body})})}
+  catch{throw new Error("Can't reach the server. Check your internet.")}
+  const j=await r.json().catch(()=>({error:'Something broke. Try again.'}));
+  if(!r.ok){if(r.status===401&&action!=='login'&&token){keep(null);me=null;draw()}throw new Error(j.error||'Something broke. Try again.')}
+  return j;
+}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+let toastT;function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4500)}
+const mb=n=>n?(n/1048576).toFixed(1)+' MB':'';
+
+function card(m,buttons=[],tags=[]){
+  const c=el('article','card'),p=el('div','pic'),i=el('div','in');
+  if(/^https:\/\//.test(m.image||'')){const g=el('img');g.src=m.image;g.alt='';g.loading='lazy';g.onerror=()=>{g.remove();p.textContent='No picture'};p.append(g)}else p.textContent='No picture';
+  i.append(el('h3','',m.name),el('div','dim','by '+(m.author||'unknown')));
+  if(m.description)i.append(el('p','',m.description));
+  if(tags.length){const t=el('div');tags.forEach(([k,s])=>{t.append(el('span','tag '+k,s),' ')});i.append(t)}
+  i.append(el('div','dim',['Version '+(m.version||'1'),mb(m.size)].filter(Boolean).join(' · ')));
+  if(buttons.length){const r=el('div','row');buttons.forEach(([s,k,f])=>{const b=el('button',k,s);b.onclick=()=>f(b);r.append(b)});i.append(r)}
+  c.append(p,i);return c;
+}
+function draw(){
+  const q=$('find').value.trim().toLowerCase();
+  const show=list.filter(m=>!q||(m.name+' '+m.author).toLowerCase().includes(q));
+  const g=$('maps');g.replaceChildren();
+  if(!q){const a=el('button','add');a.append(el('b','','+'),el('span','','Add your map'));a.onclick=()=>openUp();g.append(a)}
+  show.forEach(m=>g.append(card(m,me?.owner&&m.id?[['Delete','bad',()=>del(m)]]:[])));
+  $('none').hidden=show.length>0;$('none').textContent=q?'No maps match that.':loaded?'No maps yet.':'Loading maps…';
+  $('who').textContent=me?me.name:'';$('login').hidden=!!token;$('logout').hidden=!token;
+  $('mineBox').hidden=!me||!me.maps.length;$('mine').replaceChildren();
+  me?.maps.forEach(m=>$('mine').append(card(m,[['Update','blue',()=>openUp(m)],['Delete','bad',()=>del(m)]],
+    [...(m.live?[['ok','In the game']]:[]),...(m.waiting?[['wait',m.live?'Update waiting for OK':'Waiting for OK']]:[]),...(m.note?[['no','Not accepted: '+m.note]]:[])])));
+  const w=me?.queue||[];$('queueBox').hidden=!w.length;$('queue').replaceChildren();
+  w.forEach(m=>$('queue').append(card(m,[['Accept','go',b=>run(b,()=>api('approve',{id:m.id,download:m.download}),m.name+' is in the game')],['Refuse','bad',()=>refuse(m)],
+    ['Get PC file','',()=>{location.href=m.downloadPc}]],m.update?[['wait','Update']]:[])));
+}
+let loaded=false;
+async function load(){
+  const j=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(x=>x.mods||[]);
+  const [a,b]=await Promise.allSettled([j(API),j(OLD+'?t='+Date.now())]);
+  const now=a.value||[],names=new Set(now.map(m=>m.name.toLowerCase()));
+  list=[...now,...(b.value||[]).filter(m=>!names.has(m.name.toLowerCase()))];loaded=true;
+  if(a.status==='rejected')toast("Couldn't load every map. Refresh to try again.");
+  if(token)try{me=await api('mine')}catch(e){me=null}
+  draw();
+}
+async function run(b,f,done){b.disabled=true;try{await f();toast(done);await load()}catch(e){toast(e.message);b.disabled=false}}
+function ask(title,text,yes,reason){
+  $('askT').textContent=title;$('askP').textContent=text;$('askYes').textContent=yes;$('askIn').hidden=!reason;$('askIn').value='';
+  const d=$('askBox');d.returnValue='no';d.showModal();
+  return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='yes'?{note:$('askIn').value}:null),{once:true}));
+}
+async function del(m){if(await ask('Delete '+m.name+'?',"It's removed from the site and the game. You can't undo this.",'Delete map'))try{await api('remove',{id:m.id});toast(m.name+' deleted');await load()}catch(e){toast(e.message)}}
+async function refuse(m){const a=await ask('Refuse '+m.name+'?','Its files are deleted. Tell the maker why:','Refuse map',true);if(a)try{await api('reject',{id:m.id,note:a.note});toast('Refused');await load()}catch(e){toast(e.message)}}
+
+function openLogin(then){after=then||null;$('loginMsg').textContent='';$('code').value='';$('loginBox').showModal();$('code').focus()}
+$('code').oninput=()=>{const v=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);$('code').value=v.length>4?v.slice(0,4)+'-'+v.slice(4):v};
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginMsg').className='msg';$('loginMsg').textContent='Checking…';$('loginGo').disabled=true;
+  try{const r=await api('login',{code:$('code').value});keep(r.token);$('loginBox').close();toast('Logged in as '+r.name);await load();const t=after;after=null;t?.()}
+  catch(x){$('loginMsg').className='msg err';$('loginMsg').textContent=x.message}
+  $('loginGo').disabled=false};
+$('login').onclick=()=>openLogin();
+$('logout').onclick=async()=>{try{await api('logout')}catch{}keep(null);me=null;draw();toast('Logged out')};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('upBox').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+
+function openUp(m){
+  if(!token)return openLogin(()=>openUp(m));
+  editing=m||null;picked={};$('ut').textContent=m?'Update '+m.name:'Add a map';$('name').value=m?m.name:'';$('name').disabled=!!m;$('desc').value=m?.description||'';
+  $('upMsg').textContent='';$('meter').hidden=true;$('dir').value='';$('files').value='';have();$('upBox').showModal();
+}
+$('upTop').onclick=()=>openUp();
+function have(){
+  const l=$('have');l.replaceChildren();
+  [['quest','Quest map (.quest.bundle)'],['pc','PC map (.pc.bundle)'],['image','Picture (PNG or JPG)']].forEach(([k,s])=>l.append(el('li',picked[k]?'ok':'',picked[k]?'✓ '+picked[k].name+' · '+mb(picked[k].size):'○ '+s)));
+}
+async function take(files){
+  const got={};let twice=false;
+  for(const f of files){const n=f.name.toLowerCase();
+    const k=n.endsWith('.quest.bundle')?'quest':n.endsWith('.pc.bundle')?'pc':/\.(png|jpe?g)$/.test(n)?'image':n==='mod.json'?'info':null;
+    if(!k)continue;if(got[k]&&k!=='image')twice=true;got[k]=f}
+  if(twice)return say('That folder has more than one map. Pick just one map\'s folder.',true);
+  if(!Object.keys(got).length)return say("There are no map files in there. Press BUILD MAP first.",true);
+  Object.assign(picked,got);say('');
+  if(got.info)try{const j=JSON.parse(await got.info.text());if(!editing&&j.name)$('name').value=String(j.name).slice(0,24);if(j.description)$('desc').value=String(j.description).slice(0,300)}catch{}
+  have();
+}
+function say(s,bad){$('upMsg').textContent=s;$('upMsg').className='msg'+(bad?' err':'')}
+$('pickDir').onclick=()=>$('dir').click();$('pickFiles').onclick=()=>$('files').click();
+$('dir').onchange=e=>take([...e.target.files]);$('files').onchange=e=>take([...e.target.files]);
+const D=$('drop');
+['dragenter','dragover'].forEach(n=>D.addEventListener(n,e=>{e.preventDefault();D.classList.add('over')}));
+['dragleave','drop'].forEach(n=>D.addEventListener(n,()=>D.classList.remove('over')));
+['dragover','drop'].forEach(n=>addEventListener(n,e=>e.preventDefault()));
+D.addEventListener('drop',async e=>{e.preventDefault();if(busy)return;
+  const roots=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),plain=[...e.dataTransfer.files],out=[];
+  const walk=async(x,d)=>{if(x.isFile)out.push(await new Promise((a,b)=>x.file(a,b)));else if(d<3){const r=x.createReader();for(;;){const l=await new Promise((a,b)=>r.readEntries(a,b));if(!l.length)break;for(const y of l)await walk(y,d+1)}}};
+  try{for(const x of roots)await walk(x,0)}catch{}
+  take(out.length?out:plain)});
+function put(url,file,type,tick){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',type);
+  x.upload.onprogress=e=>tick(e.loaded);x.onload=()=>x.status<300?ok():no(new Error(x.status===413?'A file is too big (50 MB at most).':'The upload failed. Try again.'));x.onerror=()=>no(new Error('The upload stopped. Check your internet and try again.'));x.send(file)})}
+$('upForm').onsubmit=async e=>{e.preventDefault();if(busy)return;
+  if(!picked.quest||!picked.pc)return say('Add the Quest and PC map files.',true);
+  if(!picked.image)return say('Add a picture (PNG or JPG).',true);
+  if(Math.max(picked.quest.size,picked.pc.size)>50*1048576)return say('A map file is too big (50 MB at most).',true);
+  if(picked.image.size>4*1048576)return say('The picture is too big (4 MB at most).',true);
+  busy=true;['upGo','upCancel','pickDir','pickFiles'].forEach(i=>$(i).disabled=true);$('meter').hidden=false;const bar=$('meter').firstElementChild;bar.style.width='0';
+  try{
+    say('Starting…');const jpg=!/\.png$/i.test(picked.image.name);
+    const s=await api('start',{id:editing?.id,name:$('name').value,description:$('desc').value,image:jpg?'jpg':'png'});
+    const n={},all=picked.quest.size+picked.pc.size+picked.image.size;
+    const tick=k=>v=>{n[k]=v;const p=Math.min(100,Math.round((Object.values(n).reduce((a,b)=>a+b,0))/all*100));bar.style.width=p+'%';say('Uploading '+p+'%')};
+    await Promise.all([put(s.urls.quest,picked.quest,'application/octet-stream',tick('q')),put(s.urls.pc,picked.pc,'application/octet-stream',tick('p')),put(s.urls.image,picked.image,jpg?'image/jpeg':'image/png',tick('i'))]);
+    say('Checking the files…');const r=await api('finish',{id:s.id});
+    $('upBox').close();toast(r.live?'Your map is in the game!':'Uploaded! It shows in the game once an owner says OK.');await load();
+  }catch(x){say(x.message,true)}
+  busy=false;['upGo','upCancel','pickDir','pickFiles'].forEach(i=>$(i).disabled=false)};
+$('find').oninput=draw;draw();load();
+</script>
+</body>
+</html>
