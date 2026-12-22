@@ -16,6 +16,8 @@ button,input,textarea{font:inherit;color:inherit}
 button{border:2px solid transparent;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:500;background:#303846;cursor:pointer}
 button:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #8fb4ff;outline-offset:2px}
+a.btn{display:inline-flex;align-items:center;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:500;color:var(--text);text-decoration:none;background:#303846}a.btn:hover{filter:brightness(1.15)}a.btn.go{background:#26803f}
+.make{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:20px}.make div{flex:1;min-width:230px}.make h2{font-size:22px}.make p{margin:4px 0 0}
 .go{background:#26803f}.blue{background:var(--blue)}.bad{background:var(--red)}
 header{border-bottom:2px solid var(--line)}
 .bar{max-width:1120px;margin:auto;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -64,6 +66,8 @@ ol{padding-left:22px;margin:8px 0 14px}
 </div></header>
 <main>
   <section id="queueBox" hidden style="margin:0 0 44px"><h2>Waiting for your OK</h2><div id="queue" class="grid"></div></section>
+  <div class="make"><div><h2>Make your own map</h2><p class="dim">Free Unity project with ropes, ziplines, water and more. Needs Unity 6000.3.21f1 with Android Build Support. Start with READ ME FIRST in the zip.</p></div>
+    <a class="btn go" href="https://github.com/ConConC-Rah/gilla-mods/releases/download/map-project-1.0/GillaMapProject.zip">Download map project</a></div>
   <div class="tools"><input id="find" type="search" placeholder="Search maps or makers" aria-label="Search maps or makers"></div>
   <div id="maps" class="grid"></div>
   <p id="none" class="dim" hidden></p>
