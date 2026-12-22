@@ -52,6 +52,7 @@ ol{padding-left:22px;margin:8px 0 14px}
 .meter i{display:block;height:100%;width:0;background:var(--green2)}
 .msg{min-height:24px;margin:12px 0 0}.msg.err{color:#ff9d9d}
 .end{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.or{border-top:2px solid var(--line);margin-top:20px;padding-top:18px}.or h2{font-size:21px;margin-bottom:4px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f2f4f7;color:#14171c;padding:12px 18px;border-radius:10px;font-weight:500;max-width:calc(100vw - 32px)}
 @media(max-width:480px){.bar h1{font-size:23px;width:100%}}
 </style>
@@ -80,6 +81,13 @@ ol{padding-left:22px;margin:8px 0 14px}
   <input id="code" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Login code">
   <p class="msg" id="loginMsg" role="status"></p>
   <div class="end"><button type="button" data-close>Cancel</button><button class="go" id="loginGo">Log in</button></div>
+</form>
+<form method="dialog" id="guestForm" class="or">
+  <h2>No game or account?</h2>
+  <p class="dim" style="margin:0">Go on as a guest. You can add 2 maps, and only this browser can change them later.</p>
+  <label for="guestName">Your name</label><input id="guestName" maxlength="16" autocomplete="nickname">
+  <p class="msg" id="guestMsg" role="status"></p>
+  <div class="end"><button class="blue" id="guestGo">Continue as guest</button></div>
 </form></dialog>
 
 <dialog id="upBox" aria-labelledby="ut"><form method="dialog" id="upForm">
@@ -115,7 +123,7 @@ async function api(action,body={}){
   try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'x-gilla-session':token}:{})},body:JSON.stringify({action,...body})})}
   catch{throw new Error("Can't reach the server. Check your internet.")}
   const j=await r.json().catch(()=>({error:'Something broke. Try again.'}));
-  if(!r.ok){if(r.status===401&&action!=='login'&&token){keep(null);me=null;draw()}throw new Error(j.error||'Something broke. Try again.')}
+  if(!r.ok){if(r.status===401&&action!=='login'&&action!=='guest'&&token){keep(null);me=null;draw()}throw new Error(j.error||'Something broke. Try again.')}
   return j;
 }
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -166,14 +174,21 @@ function ask(title,text,yes,reason){
 async function del(m){if(await ask('Delete '+m.name+'?',"It's removed from the site and the game. You can't undo this.",'Delete map'))try{await api('remove',{id:m.id});toast(m.name+' deleted');await load()}catch(e){toast(e.message)}}
 async function refuse(m){const a=await ask('Refuse '+m.name+'?','Its files are deleted. Tell the maker why:','Refuse map',true);if(a)try{await api('reject',{id:m.id,note:a.note});toast('Refused');await load()}catch(e){toast(e.message)}}
 
-function openLogin(then){after=then||null;$('loginMsg').textContent='';$('code').value='';$('loginBox').showModal();$('code').focus()}
+async function inAs(r){keep(r.token);$('loginBox').close();toast((r.guest?'You are ':'Logged in as ')+r.name);await load();const t=after;after=null;t?.()}
+function openLogin(then){after=then||null;$('loginMsg').textContent=$('guestMsg').textContent='';$('code').value='';$('loginBox').showModal();$('code').focus()}
 $('code').oninput=()=>{const v=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);$('code').value=v.length>4?v.slice(0,4)+'-'+v.slice(4):v};
 $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginMsg').className='msg';$('loginMsg').textContent='Checking…';$('loginGo').disabled=true;
-  try{const r=await api('login',{code:$('code').value});keep(r.token);$('loginBox').close();toast('Logged in as '+r.name);await load();const t=after;after=null;t?.()}
+  try{const r=await api('login',{code:$('code').value});await inAs(r)}
   catch(x){$('loginMsg').className='msg err';$('loginMsg').textContent=x.message}
   $('loginGo').disabled=false};
+$('guestForm').onsubmit=async e=>{e.preventDefault();$('guestMsg').className='msg';$('guestMsg').textContent='One second…';$('guestGo').disabled=true;
+  try{await inAs(await api('guest',{name:$('guestName').value}))}
+  catch(x){$('guestMsg').className='msg err';$('guestMsg').textContent=x.message}
+  $('guestGo').disabled=false};
 $('login').onclick=()=>openLogin();
-$('logout').onclick=async()=>{try{await api('logout')}catch{}keep(null);me=null;draw();toast('Logged out')};
+$('logout').onclick=async()=>{
+  if(me?.guest&&me.maps.length&&!await ask('Log out?',"You're a guest, so you can't get back in to change your maps. They stay up.",'Log out'))return;
+  try{await api('logout')}catch{}keep(null);me=null;draw();toast('Logged out')};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('upBox').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 
